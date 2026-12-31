@@ -1,0 +1,51 @@
+{
+  "name": "vscode-compose",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI & library that solves VS Code's 3 oldest settings pain points in one shot: extends (#15909), platform scopes (#5595), and gitignored local overrides (#40233).",
+  "type": "module",
+  "bin": {
+    "vscode-compose": "./bin/vscode-compose.js"
+  },
+  "main": "./src/compose.js",
+  "exports": {
+    ".": "./src/compose.js",
+    "./jsonc": "./src/jsonc.js",
+    "./merge": "./src/merge.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "bench": "node bench/benchmark.js"
+  },
+  "keywords": [
+    "vscode",
+    "settings",
+    "extends",
+    "platform",
+    "local-settings",
+    "jsonc",
+    "cli",
+    "dotfiles",
+    "monorepo",
+    "cursor",
+    "windsurf"
+  ],
+  "author": "day7post",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/day7post/vscode-compose.git"
+  },
+  "bugs": {
+    "url": "https://github.com/day7post/vscode-compose/issues"
+  },
+  "homepage": "https://github.com/day7post/vscode-compose#readme"
+}
