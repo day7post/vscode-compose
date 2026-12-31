@@ -19,7 +19,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/compose.test.js test/properties.test.js",
     "bench": "node bench/benchmark.js"
   },
   "keywords": [
