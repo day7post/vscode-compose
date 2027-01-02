@@ -1,5 +1,7 @@
 # vscode-compose
 
+[简体中文](./README.zh-CN.md)
+
 > Zero-dependency CLI & library that solves **VS Code's 3 oldest settings pain points** (4,830+ combined 👍 reactions, open for 9–10 years) in one tiny tool — works with VS Code, Cursor, Windsurf, VSCodium, and any `.vscode/settings.json` editor.
 
 [![CI](https://github.com/day7post/vscode-compose/actions/workflows/ci.yml/badge.svg)](https://github.com/day7post/vscode-compose/actions/workflows/ci.yml)
