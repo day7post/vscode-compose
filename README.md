@@ -147,3 +147,7 @@ npm test
 ## License
 
 MIT © [day7post](https://github.com/day7post)
+
+### Safety details
+
+The generated output must not overwrite any active input layer (including a transitive `extends` file). Unchanged builds avoid rewriting the file. Prototype-related keys are filtered in platform scopes as well as top-level settings. The generated file contains local overrides: review before committing it, even if `settings.local.json` itself is ignored.

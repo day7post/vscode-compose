@@ -282,3 +282,51 @@ test('security: deepMerge and composeLayers block prototype pollution keys', () 
   const d = diffSettings(malicious, { safe: 1 });
   assert.deepEqual(d, { added: [], removed: [], changed: [] });
 });
+
+
+test('platform scope cannot mutate Object.prototype or inject metadata', () => {
+  const malicious = JSON.parse('{"[linux]":{"__proto__":{"scopedPolluted":true},"constructor":{"bad":1},"prototype":{"bad":2},"extends":"not-a-setting","safe":1}}');
+  try {
+    const res = composeLayers([{ path: 'evil.json', data: malicious }], 'linux');
+    assert.equal(({}).scopedPolluted, undefined);
+    assert.deepEqual(res.settings, {safe: 1});
+    assert.equal(res.provenance.has('__proto__'), false);
+  } finally { delete Object.prototype.scopedPolluted; }
+});
+
+test('unsupported prototype identifiers are not platform aliases', () => {
+  assert.equal(parsePlatformScopeKey('[constructor]'), null);
+  assert.equal(parsePlatformScopeKey('[__proto__]'), null);
+});
+
+test('output cannot overwrite an input layer, including an extended file', () => {
+  const dir = makeTempDir();
+  try {
+    const base = path.join(dir, '.vscode', 'settings.base.json');
+    const parent = path.join(dir, 'shared.json');
+    writeJson(base, {extends: '../shared.json', 'editor.tabSize': 2});
+    writeJson(parent, {'editor.fontSize': 15});
+    const originalBase = fs.readFileSync(base, 'utf8');
+    const originalParent = fs.readFileSync(parent, 'utf8');
+    assert.throws(() => buildWorkspace(dir, {output: base}), /cannot overwrite/);
+    assert.throws(() => buildWorkspace(dir, {output: parent}), /cannot overwrite/);
+    assert.throws(() => initWorkspace(dir, {output: base}), /cannot overwrite/);
+    assert.equal(fs.readFileSync(base, 'utf8'), originalBase);
+    assert.equal(fs.readFileSync(parent, 'utf8'), originalParent);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('identical build preserves output timestamp and check rejects non-object output', () => {
+  const dir = makeTempDir();
+  try {
+    writeJson(path.join(dir, '.vscode', 'settings.base.json'), {});
+    const result = buildWorkspace(dir);
+    const file = result.paths.outputPath;
+    fs.utimesSync(file, new Date(0), new Date(0));
+    const mtime = fs.statSync(file).mtimeMs;
+    buildWorkspace(dir);
+    assert.equal(fs.statSync(file).mtimeMs, mtime);
+    fs.writeFileSync(file, '[]');
+    assert.equal(checkWorkspace(dir).reason, 'invalid-output');
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});

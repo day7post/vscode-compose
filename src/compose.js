@@ -11,6 +11,7 @@ import {
   diffSettings,
   extractLayerForPlatform,
   isPlainObject,
+  isSafeSettingKey,
   normalizePlatform,
 } from './merge.js';
 
@@ -122,8 +123,9 @@ export function composeLayers(layers, platform = detectPlatform()) {
 
   const applySlice = (slice, sourcePath, scopeKey) => {
     for (const key of Object.keys(slice)) {
+      if (!isSafeSettingKey(key)) continue;
       const val = slice[key];
-      const existing = settings[key];
+      const existing = Object.hasOwn(settings, key) ? settings[key] : undefined;
       if (isPlainObject(val) && isPlainObject(existing)) {
         deepMergeInto(existing, val);
       } else {
@@ -200,9 +202,26 @@ export function writeFileAtomic(filePath, content) {
   fs.renameSync(tmpPath, filePath);
 }
 
+function samePath(a, b) {
+  const normalize = (p) => {
+    const resolved = fs.existsSync(p) ? fs.realpathSync(p) : path.resolve(p);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  return normalize(a) === normalize(b);
+}
+
+function assertSafeOutput(outputPath, inputs) {
+  if (inputs.filter(Boolean).some((input) => samePath(outputPath, input))) {
+    throw new Error(`Output cannot overwrite an input settings layer: ${outputPath}`);
+  }
+}
+
 export function buildWorkspace(workspaceDir = process.cwd(), options = {}) {
   const composed = composeWorkspace(workspaceDir, options);
-  writeFileAtomic(composed.paths.outputPath, composed.outputText);
+  assertSafeOutput(composed.paths.outputPath, [composed.paths.basePath, composed.paths.localPath, composed.paths.profilePath, ...composed.layers]);
+  if (!fs.existsSync(composed.paths.outputPath) || fs.readFileSync(composed.paths.outputPath, 'utf8') !== composed.outputText) {
+    writeFileAtomic(composed.paths.outputPath, composed.outputText);
+  }
   return composed;
 }
 
@@ -215,6 +234,7 @@ export function checkWorkspace(workspaceDir = process.cwd(), options = {}) {
     fs.readFileSync(composed.paths.outputPath, 'utf8'),
     composed.paths.outputPath
   );
+  if (!isPlainObject(diskData)) return { ok: false, reason: 'invalid-output', composed, diff: diffSettings({}, composed.settings) };
   const diff = diffSettings(diskData, composed.settings);
   const ok = diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0;
   return { ok, reason: ok ? 'up-to-date' : 'drifted', composed, diff };
@@ -235,6 +255,7 @@ export function patchGitignoreContent(content, entry = '.vscode/settings.local.j
 
 export function initWorkspace(workspaceDir = process.cwd(), options = {}) {
   const paths = discoverWorkspaceLayers(workspaceDir, options);
+  assertSafeOutput(paths.outputPath, [paths.basePath, paths.localPath, paths.profilePath]);
   fs.mkdirSync(paths.vscodeDir, { recursive: true });
 
   const actions = [];

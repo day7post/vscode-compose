@@ -1,6 +1,7 @@
 // Platform scope normalization, prototype-safe deep merge, and structural diff.
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+export const isSafeSettingKey = (key) => !FORBIDDEN_KEYS.has(key) && key !== 'extends';
 
 export const PLATFORM_ALIASES = Object.freeze({
   windows: 'win32',
@@ -19,7 +20,8 @@ export const RESERVED_META_KEYS = new Set(['extends']);
 
 export function normalizePlatform(raw) {
   if (!raw || typeof raw !== 'string') return null;
-  return PLATFORM_ALIASES[raw.trim().toLowerCase()] ?? null;
+  const key = raw.trim().toLowerCase();
+  return Object.hasOwn(PLATFORM_ALIASES, key) ? PLATFORM_ALIASES[key] : null;
 }
 
 /**
